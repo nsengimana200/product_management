@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f4f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+        }
+
+        .edit-btn {
+            background: green;
+        }
+
+        .delete-btn {
+            background: red;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Product Management System</h1>
+
+    <form id="productForm">
+        <input type="text" id="name" placeholder="Product Name" required>
+        <input type="number" id="price" placeholder="Price" required>
+        <input type="number" id="quantity" placeholder="Quantity" required>
+        <input type="text" id="category" placeholder="Category" required>
+
+        <button type="submit">Save Product</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Category</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="productTable">
+
+        </tbody>
+    </table>
+</div>
+
+<script>
+
+const apiURL = 'http://localhost:3000/products';
+
+const form = document.getElementById('productForm');
+const table = document.getElementById('productTable');
+
+let editId = null;
+
+// Load Products
+async function loadProducts() {
+    const res = await fetch(apiURL);
+    const products = await res.json();
+
+    table.innerHTML = '';
+
+    products.forEach(product => {
+        table.innerHTML += `
+            <tr>
+                <td>${product.id}</td>
+                <td>${product.name}</td>
+                <td>${product.price}</td>
+                <td>${product.quantity}</td>
+                <td>${product.category}</td>
+                <td>
+                    <button class="edit-btn" onclick="editProduct(${product.id}, '${product.name}', ${product.price}, ${product.quantity}, '${product.category}')">Edit</button>
+                    <button class="delete-btn" onclick="deleteProduct(${product.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// Add or Update Product
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const product = {
+        name: document.getElementById('name').value,
+        price: document.getElementById('price').value,
+        quantity: document.getElementById('quantity').value,
+        category: document.getElementById('category').value
+    };
+
+    if (editId === null) {
+        // CREATE
+        await fetch(apiURL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(product)
+        });
+    } else {
+        // UPDATE
+        await fetch(`${apiURL}/${editId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(product)
+        });
+
+        editId = null;
+    }
+
+    form.reset();
+    loadProducts();
+});
+
+// Edit Product
+function editProduct(id, name, price, quantity, category) {
+    document.getElementById('name').value = name;
+    document.getElementById('price').value = price;
+    document.getElementById('quantity').value = quantity;
+    document.getElementById('category').value = category;
+
+    editId = id;
+}
+
+// Delete Product
+async function deleteProduct(id) {
+    await fetch(`${apiURL}/${id}`, {
+        method: 'DELETE'
+    });
+
+    loadProducts();
+}
+
+// Initial Load
+loadProducts();
+
+</script>
+
+</body>
+</html>
